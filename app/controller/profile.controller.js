@@ -1,146 +1,106 @@
+const User = require("../models/profile");
 
-
-const User = require("../models/user");
-
-const fs = require('fs');
-const path = require('path')
+const fs = require("fs");
+const path = require("path");
 
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const uploadToCloudinary = require("../utlis/cloudinary");
+const cloudinary = require("cloudinary").v2;
 
 class ProfileController {
+  async getProfile(req, res) {
+    try {
+      const users = await User.find();
 
-    async getProfile(req, res) {
-        try {
-            
-            const existUser = await User.find()
-
-            if (existUser) {
-                return res.status(200).json({
-                    success: true,
-                    message: "User get successfully",
-                    data: existUser,
-                });
-            }
-        } catch (error) {
-            return res.status(500).json({
-                success: false,
-                message: error.message,
-            });
-        }
+      return res.status(200).json({
+        success: true,
+        data: users,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
     }
+  }
 
-    async update(req, res) {
-        try {
-            const id = req.params.id;
+  async update(req, res) {
+    try {
+      const id = req.params.id;
 
-            const { name, email, password } = req.body;
+      const user = await User.findById(id);
 
-            const existUser = await User.findById(id);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
 
-            if (!existUser) {
-                return res.status(400).json({
-                    success: false,
-                    message: "User not found",
-                });
-            }
-    
-            let isCheck = await bcrypt.compare( String(password), existUser.password);
+      const updated = await User.findByIdAndUpdate(id, req.body, {
+        new: true,
+        runValidators: true,
+      });
 
-            if(isCheck){
-                let result = await User.findByIdAndUpdate(id, req.body, {new : true});
-                return res.status(200).json({
-                    success: true,
-                    message: "updated successfully",
-                    data : result
-                });
-            }  
-
-            
-            return res.status(400).json({
-                success: false,
-                message: "Invalid Credentials",
-            });
-            
-
-            const token = jwt.sign(
-                {
-                    id: existuser._id,
-                    name: existuser.name,
-                    email: existuser.email,
-                    
-                },
-                process.env.JWT_SECRECT,
-                { expiresIn: "1h" },
-            );
-
-            return res.status(200).json({
-                success: true,
-                message: "User logged in successfully",
-                data: {
-                    id: existuser._id,
-                    name: existuser.name,
-                    email: existuser.email,
-                    password: existuser.password,
-                    profileImage: existuser.profileImage
-                },
-                token: token,
-            });
-        } catch (error) {
-            return res.status(500).json({
-                success: false,
-                message: error.message,
-            });
-        }
+      return res.status(200).json({
+        success: true,
+        data: updated,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
     }
+  }
 
-    async updateProfileImage(req, res) {
-        try {
+  async updateProfileImage(req, res) {
+    try {
+      console.log("REQ FILE:", req.file);
+      console.log("REQ BODY:", req.body);
+      const id = req.params.id;
 
-            const id = req.params.id;
+      const user = await User.findById(id);
 
-            const existUser = await User.findById(id);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
 
-            if (!existUser) {
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: "Image file is required",
+        });
+      }
 
-                return res.status(400).json({
-                    success: false,
-                    message: "User not found",
-                });
-            }
-            
-            if (existUser.cloudinary_id) {
-                await cloudinary.uploader.destroy(existUser.cloudinaryid);
-            }
+      if (user.cloudinaryid) {
+        await cloudinary.uploader.destroy(user.cloudinaryid);
+      }
 
+      const result = await uploadToCloudinary(req.file);
 
-            if(req.file){
-                const result = await uploadToCloudinary(req.file);
-                
-                existUser.profileImage = result.secure_url,
-                
-                existUser.cloudinaryid = result.public_id
-            }
+      user.profileImage = result.secure_url;
+      user.cloudinaryid = result.public_id;
 
+      const updatedUser = await user.save();
 
-            let newResult = await User.findByIdAndUpdate(id, existUser , {new : true});
-
-            return res.status(200).json({
-                success : true,
-                message : "User image update successfully",
-                data : newResult
-            });
-
-        
-        } catch (error) {
-            return res.status(500).json({
-                success: false,
-                message: error.message,
-            });
-        }
+      return res.status(200).json({
+        success: true,
+        data: updatedUser,
+      });
+    } catch (error) {
+      console.log("ERROR:", error);
+      return res.status(500).json({
+        success: false,
+        message: error.message,
+      });
     }
+  }
 }
 
 module.exports = new ProfileController();

@@ -118,9 +118,11 @@ async dashboard(req,res){
   }
 }
 async logout(req, res) {
+   const token = req.headers.authorization?.split(" ")[1];
     return res.status(200).json({
         success: true,
-        message: "Logged out successfully"
+        message: "Logged out successfully",
+        token: token|| null
     });
 }
 }

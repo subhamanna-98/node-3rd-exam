@@ -6,7 +6,7 @@ const path = require("path");
 
 class StudentController {
     async createStudent (req,res){
-        console.log(req.file);
+        // console.log(req.file);
         try {
             const {name, description,price, color,size} = req.body
             if(!name || !description || !price|| !color|| !size){
@@ -46,7 +46,7 @@ class StudentController {
     async getStudent(req,res){
         try {
        
-            const data = await stusent.find()
+            const data = await stusent.find({isDeleted:false})
            
             return res.status(200).json({
                     success: true,
@@ -82,98 +82,65 @@ class StudentController {
     }
 
     async updateStudentById(req,res){
-           try {
-        const id = req.params.id;
+       try {
+    const id = req.params.id;
 
-        const studentData = await stusent.findById(id);
-        if (!studentData) {
-            return res.status(404).json({
-                success: false,
-                message: "product not found"
-            });
-        }
-
-        
-        let updateData = { ...req.body };
-
-       
-        if (req.file) {
-          
-            if (studentData.image) {
-                const oldPath = studentData.image.replace(/\\/g, "/");
-                const fullPath = path.join(process.cwd(), oldPath);
-
-                if (fs.existsSync(fullPath)) {
-                    fs.unlinkSync(fullPath);
-                }
-            }
-
-            updateData.image = req.file.path;
-        }
-
-        const updatedStudent = await stusent.findByIdAndUpdate(
-            id,
-            updateData,
-            { new: true, runValidators: true }
-        );
-
-        return res.status(200).json({
-            success: true,
-            message: "product updated successfully",
-            data: updatedStudent
-        });
-
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message
-        });
-    }
+    const studentData = await stusent.findById(id);
+    if (!studentData) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found"
+      });
     }
 
-    async deleteStudentBy(req,res){
+    const updateData = {};
 
-     try {
-        const id = req.params.id;
-        const student = await stusent.findById(id);
+   
+    const fields = ["name", "description", "price", "color", "size"];
 
-        if (!student) {
-            return res.status(404).json({
-                success: false,
-                message: "Student not found"
-            });
+    fields.forEach(field => {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    });
+
+
+    if (req.file) {
+
+      
+      if (studentData.image) {
+        const oldPath = studentData.image.replace(/\\/g, "/");
+        const fullPath = path.join(process.cwd(), oldPath);
+
+        if (fs.existsSync(fullPath)) {
+          fs.unlinkSync(fullPath);
         }
+      }
 
-        if (student.image) {
-            const normalizedPath = student.image.replace(/\\/g, "/");
-
-            const filePath = path.join(process.cwd(), normalizedPath);
-
-            console.log("Deleting:", filePath);
-
-            if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-                console.log("File deleted successfully");
-            } else {
-                console.log("File not found");
-            }
-        }
-
-        await stusent.findByIdAndDelete(id);
-
-        return res.status(200).json({
-            success: true,
-            message: "product deleted successfully",
-        });
-
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: error.message
-        });
+      updateData.image = req.file.path;
     }
 
-}
+    const updatedStudent = await stusent.findByIdAndUpdate(
+      id,
+      { $set: updateData },
+      { new: true, runValidators: true }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Product updated successfully",
+      data: updatedStudent
+    });
+
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
+    }
+
+
 
 async deleteProduct(req, res) {
     try {
@@ -254,6 +221,49 @@ async restoreProduct(req, res) {
             message: error.message
         });
     }
+}
+    async deleteStudentBy(req,res){
+
+     try {
+        const id = req.params.id;
+        const student = await stusent.findById(id);
+
+        if (!student) {
+            return res.status(404).json({
+                success: false,
+                message: "Student not found"
+            });
+        }
+
+        if (student.image) {
+            const normalizedPath = student.image.replace(/\\/g, "/");
+
+            const filePath = path.join(process.cwd(), normalizedPath);
+
+            console.log("Deleting:", filePath);
+
+            if (fs.existsSync(filePath)) {
+                fs.unlinkSync(filePath);
+                console.log("File deleted successfully");
+            } else {
+                console.log("File not found");
+            }
+        }
+
+        await stusent.findByIdAndDelete(id);
+
+        return res.status(200).json({
+            success: true,
+            message: "product deleted successfully",
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+
 }
 }
 module.exports = new StudentController()

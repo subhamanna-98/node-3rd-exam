@@ -10,9 +10,9 @@ router.post('/create',StudentImage.single('image'),StudentController.createStude
 router.get('/allStudent',StudentController.getStudent)
 router.get('/student/edit/:id',StudentController.getStudentById)
 router.put('/student/update/:id',StudentImage.single('image'),StudentController.updateStudentById)
-router.delete('/student/delete/:id',StudentController.deleteStudentBy)
-router.delete('/student/softdelet/:id',StudentController.deleteProduct)
-router.patch('/student/:id/restore',StudentController.restoreProduct)
 
+router.delete('/student/softdelet/:id',StudentController.deleteProduct)
+router.patch('/student/restore/:id',StudentController.restoreProduct)
+router.delete('/student/delete/:id',StudentController.deleteStudentBy)
 
 module.exports = router
